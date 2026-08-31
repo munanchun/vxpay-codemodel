@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>安全支付</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif; }
+    body { background: #f2f4f7; min-height: 100vh; }
+    .cashier {
+      max-width: 420px; margin: 0 auto; background: #f2f4f7;
+      min-height: 100vh; padding-bottom: 30px;
+    }
+    .top { background: #fff; padding: 20px 16px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 9px; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 700;
+    }
+    .logo.wechat { background: #07C160; }
+    .logo.alipay { background: #1677FF; }
+    .brand-name { font-size: 15px; color: #333; font-weight: 600; }
+    .amount-card {
+      background: #fff; border-radius: 12px; padding: 22px 18px; text-align: center;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.04); margin-top: 4px;
+    }
+    .amount-label { font-size: 13px; color: #999; }
+    .amount { font-size: 38px; font-weight: 700; color: #1f2329; margin: 8px 0; font-family: 'DIN Alternate', 'Helvetica Neue', sans-serif; }
+    .order-meta { font-size: 12px; color: #aaa; display: flex; flex-direction: column; gap: 3px; }
+    .pay-body { padding: 16px; }
+    .pay-method {
+      background: #fff; border-radius: 12px; padding: 16px 16px 4px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.04);
+    }
+    .pm-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f5f6f7; }
+    .pm-row:last-child { border-bottom: none; }
+    .pm-icon { width: 26px; height: 26px; border-radius: 6px; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+    .pm-icon.wechat { background: #07C160; }
+    .pm-icon.alipay { background: #1677FF; }
+    .pm-name { flex: 1; font-size: 14px; color: #333; }
+    .pm-check { color: #999; font-size: 18px; }
+    .pm-check.active { color: #07C160; }
+    /* 密码键盘区 */
+    .pwd-panel { margin-top: 16px; background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 6px rgba(0,0,0,0.04); }
+    .pwd-title { font-size: 14px; color: #333; margin-bottom: 14px; text-align: center; }
+    .pwd-box { display: flex; gap: 10px; justify-content: center; margin-bottom: 16px; }
+    .pwd-dot {
+      width: 44px; height: 48px; border: 1px solid #e2e4e8; border-radius: 8px;
+      background: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 22px; color: #1f2329;
+    }
+    .pwd-dot.filled { border-color: #07C160; }
+    .keyboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .key {
+      height: 52px; border-radius: 10px; background: #fff; border: 1px solid #edeef0;
+      font-size: 20px; color: #1f2329; cursor: pointer; user-select: none;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .key:active { background: #f0f1f3; }
+    .btn-pay {
+      margin: 18px auto 0; height: 50px; border: none; border-radius: 25px;
+      color: #fff; font-size: 16px; font-weight: 600; width: 100%;
+    }
+    .btn-pay.wechat { background: #07C160; }
+    .btn-pay.alipay { background: #1677FF; }
+    .btn-pay:disabled { background: #cbd5e1; }
+    .toast {
+      position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.75); color: #fff; padding: 12px 20px; border-radius: 8px;
+      font-size: 14px; z-index: 99; display: none;
+    }
+    .sec { text-align: center; color: #b0b3b8; font-size: 12px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="cashier">
+    <div class="top">
+      <div class="brand">
+        <div id="logo" class="logo wechat">微</div>
+        <div>
+          <div id="brandName" class="brand-name">微信安全支付</div>
+        </div>
+      </div>
+      <div class="amount-card">
+        <div class="amount-label">支付金额</div>
+        <div id="amount" class="amount">¥0.00</div>
+        <div class="order-meta">
+          <span id="orderNo"></span>
+          <span id="providerTip"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pay-body">
+      <div class="pay-method">
+        <div class="pm-row">
+          <div class="pm-icon wechat">微</div>
+          <div class="pm-name">微信支付</div>
+          <span id="chk-wechat" class="pm-check active">✓</span>
+        </div>
+        <div class="pm-row">
+          <div class="pm-icon alipay">支</div>
+          <div class="pm-name">支付宝</div>
+          <span id="chk-alipay" class="pm-check">✓</span>
+        </div>
+      </div>
+
+      <div class="pwd-panel">
+        <div class="pwd-title">请输入支付密码</div>
+        <div class="pwd-box" id="pwdBox">
+          <div class="pwd-dot"></div><div class="pwd-dot"></div><div class="pwd-dot"></div>
+          <div class="pwd-dot"></div><div class="pwd-dot"></div><div class="pwd-dot"></div>
+        </div>
+        <div class="keyboard">
+          <div class="key" data-n="1">1</div><div class="key" data-n="2">2</div><div class="key" data-n="3">3</div>
+          <div class="key" data-n="4">4</div><div class="key" data-n="5">5</div><div class="key" data-n="6">6</div>
+          <div class="key" data-n="7">7</div><div class="key" data-n="8">8</div><div class="key" data-n="9">9</div>
+          <div class="key" data-n=""><svg style="scale:1.4" viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="#1f2329" stroke-width="2" d="M9 9l6 6m0-6l-6 6"/></svg></div>
+          <div class="key" data-n="0">0</div>
+          <div class="key" data-n="del">⌫</div>
+        </div>
+        <button id="payBtn" class="btn-pay wechat">确认支付</button>
+      </div>
+      <div class="sec">本页面由 mockpay 模拟支付网关提供，仅用于开发联调</div>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // 读取 query
+    const qs = new URLSearchParams(location.search)
+    const provider = qs.get('provider') || 'wechat'
+    const outTradeNo = qs.get('out_trade_no') || ''
+    const amountYuan = qs.get('amount') || ''
+
+    const isWechat = provider === 'wechat'
+    document.getElementById('logo').className = 'logo ' + provider
+    document.getElementById('logo').textContent = isWechat ? '微' : '支'
+    document.getElementById('brandName').textContent = isWechat ? '微信安全支付' : '支付宝安全支付'
+    document.getElementById('payBtn').classList.add(provider)
+    document.getElementById('providerTip').textContent = '收款商户：模拟商户（ERP商城）'
+    document.getElementById('orderNo').textContent = '订单号：' + outTradeNo
+    document.getElementById('chk-wechat').style.color = 'transparent'
+    document.getElementById('chk-alipay').style.color = 'transparent'
+    document.getElementById('chk-' + provider).style.color = isWechat ? '#07C160' : '#1677FF'
+
+    // clamp 金额
+    function formatAmt(y) {
+      const n = parseFloat(y)
+      if (isNaN(n)) return '¥0.00'
+      return '¥' + n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    }
+    if (amountYuan) {
+      document.getElementById('amount').textContent = formatAmt(amountYuan)
+    } else {
+      // 未传合同时从后端拉取（经 mockpay 查单）
+    }
+
+    // 密码状态
+    let pwd = ''
+    const dots = document.querySelectorAll('.pwd-dot')
+    function refresh() {
+      dots.forEach((d, i) => {
+        d.textContent = pwd[i] || ''
+        d.classList.toggle('filled', !!pwd[i])
+      })
+      document.getElementById('payBtn').disabled = pwd.length < 6
+    }
+    document.querySelectorAll('.key').forEach((k) => {
+      k.addEventListener('click', () => {
+        const n = k.getAttribute('data-n')
+        if (n === 'del') { pwd = pwd.slice(0, -1) }
+        else if (n === '') { pwd = pwd.slice(0, -1) }
+        else if (pwd.length < 6) { pwd += n }
+        refresh()
+      })
+    })
+    refresh()
+
+    function toast(msg) {
+      const t = document.getElementById('toast')
+      t.textContent = msg
+      t.style.display = 'block'
+      setTimeout(() => { t.style.display = 'none' }, 2000)
+    }
+
+    // 确认支付
+    document.getElementById('payBtn').addEventListener('click', async () => {
+      if (pwd.length < 6) { toast('请输入6位支付密码'); return }
+      document.getElementById('payBtn').disabled = true
+      document.getElementById('payBtn').textContent = '支付处理中...'
+      try {
+        const resp = await fetch('/cashier/confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ out_trade_no: outTradeNo, userId: 'U001' }),
+        })
+        const data = await resp.json()
+        if (data.code === 'SUCCESS') {
+          toast('支付成功')
+          setTimeout(() => {
+            if (data.redirect) { location.href = data.redirect }
+            else { location.href = '/pay/result?out_trade_no=' + encodeURIComponent(outTradeNo) + '&r=success' }
+          }, 800)
+        } else {
+          toast(data.message || '支付失败')
+          document.getElementById('payBtn').disabled = false
+          document.getElementById('payBtn').textContent = '确认支付'
+        }
+      } catch (e) {
+        toast('网络异常，请重试')
+        document.getElementById('payBtn').disabled = false
+        document.getElementById('payBtn').textContent = '确认支付'
+      }
+    })
+  </script>
+</body>
+</html>
